@@ -408,7 +408,7 @@ export default function SigExport({ connections, initialConnectionId, initialDat
             ))}
           </ol>
           <p className="operations-empty">Dans SIG : Paramètres → Import de données. SIG ne lit pas les ZIP : importer les fichiers un par un. Voir LISEZ-MOI.txt.</p>
-          <p className="operations-warning"><AlertTriangle size={12} /> Dates de création : elles sont dans les fichiers, mais SIG 0.8.9 note la date d’import à la place. Pour les conserver, importer dans une version de SIG qui propose le champ « Date de création ».</p>
+          <p className="operations-warning"><AlertTriangle size={12} /> Dates de création : SIG les conserve à partir de la version 0.8.10. Installez-la avant d’importer ; une version plus ancienne note la date d’import.</p>
           <p className="sig-folder">{result.folder}</p>
           <div className="sig-actions">
             <button type="button" className="btn" onClick={() => { setResult(null); setStep(1); }}>Nouvel export</button>

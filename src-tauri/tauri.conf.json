@@ -8,7 +8,7 @@
   },
   "package": {
     "productName": "Sage Data Bridge",
-    "version": "6.2.0"
+    "version": "6.2.1"
   },
   "tauri": {
     "allowlist": {
@@ -55,9 +55,10 @@
       "active": true,
       "dialog": false,
       "endpoints": [
-        "https://release.zapwize.com/sage-data-bridge/latest.json"
+        "https://release.sigfac.safreco.tech/updates/sage-data-bridge/{{target}}/{{arch}}/?version={{current_version}}&channel=stable",
+        "https://release.sigfac.safreco.tech/sage-data-bridge/latest.json"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNDRjFGOEFGRDhEMkEwNTIKUldSU29OTFlyL2p4UEk2VDB1eXdhamVRSGZYRWYvd2s5WnNHMWZpZFdQWE9qZzhlY3RORThPV2oK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFDMzE3MTVFRDIwN0VFN0IKUldSNzdnZlNYbkV4SEdvSi9jd0xHcSsrOUwvMVpIMXhEQnRkbm1sQWVnaU9sWnFhTU12S2ZtekwK",
       "windows": {
         "installMode": "passive"
       }

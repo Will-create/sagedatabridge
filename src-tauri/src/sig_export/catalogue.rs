@@ -191,7 +191,7 @@ pub const SIG_VAT_GROUPS: [(&str, f64); 16] = [
 
 /// Data of Sage that SIG cannot import, shown to the user and in the documentation.
 pub const NOT_IMPORTABLE: [(&str, &str); 8] = [
-    ("Date de création des fiches", "Elle est dans les fichiers, mais SIG 0.8.9 l’ignore et note la date d’import. Il faut une version de SIG avec le champ « Date de création ». Pour les articles et les dépôts, elle est aussi reprise dans la description."),
+    ("Date de création des fiches", "Elle est dans les fichiers. SIG la conserve à partir de la version 0.8.10 ; les versions précédentes notent la date d’import. Pour les articles et les dépôts, elle est aussi reprise dans la description."),
     ("Informations de l’entreprise", "SIG n’a pas d’import pour la fiche société : à saisir dans Paramètres → Entreprise."),
     ("Familles d’articles", "SIG n’a pas de familles. La famille Sage est reprise dans la description de l’article."),
     ("Tarifs multiples", "SIG n’a qu’un prix de vente par article : le prix de vente principal est repris."),

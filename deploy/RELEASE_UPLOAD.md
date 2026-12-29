@@ -1,35 +1,27 @@
-# Sage Data Bridge release upload
+# Publier Sage Data Bridge
 
-## Required GitHub secrets
+Les mises à jour passent par le serveur de SIG Facturation, `release.sigfac.safreco.tech`, sous le produit `sage-data-bridge`. Le dépôt crée un **brouillon** ; la publication se fait dans https://admin.sigfac.safreco.tech/ (Versions).
 
-- `TAURI_PRIVATE_KEY`: contents of the generated Tauri updater private key, or a path available on the runner.
-- `TAURI_KEY_PASSWORD`: updater key password, currently `Louis14@`.
-- `RELEASE_UPLOAD_URL`: `https://release.zapwize.com/api/releases/sage-data-bridge`
-- `RELEASE_UPLOAD_TOKEN`: strong shared secret also configured in the Total.js app environment.
+## Secrets, hors du dépôt
 
-## Required Total.js setup
+| Fichier (`%USERPROFILE%\.tauri`) | Rôle |
+|---|---|
+| `sage-data-bridge.key`, `sage-data-bridge.key.password` | Signe les mises à jour. Sans eux, plus aucune mise à jour automatique : gardez-en une copie hors de ce PC |
+| `safreco-upload-token-sage-data-bridge` | Dépose des brouillons (tableau de bord : Jetons de dépôt) |
 
-1. Copy `deploy/totaljs-release-controller.js` into the Total.js v4 app `controllers` folder.
-2. Set `RELEASE_UPLOAD_TOKEN` in the Total.js app environment.
-3. Ensure the app can write to `public/sage-data-bridge`.
+Pour GitHub Actions : `TAURI_PRIVATE_KEY` (contenu de la clé), `TAURI_KEY_PASSWORD`, `SAFRECO_SDB_UPLOAD_TOKEN`.
 
-## Release flow
+## Étapes
 
-1. Bump both app versions to the same semver:
-   - `package.json`
-   - `src-tauri/tauri.conf.json` under `package.version`
-2. Run the GitHub Actions workflow: `Build and upload Windows release`.
-3. The workflow builds Tauri, finds the NSIS artifacts, and uploads:
-   - normal `.exe` installer
-   - updater `.nsis.zip`
-   - `.nsis.zip.sig` content inside `latest.json`
+1. `npm run release:version -- X.Y.Z`, puis `CHANGELOG.md`.
+2. `build-release.bat`
+3. `npm run release:upload -- --dry-run`, puis `npm run release:upload -- --notes="Texte pour les clients"`
+4. Dans le tableau de bord, lisez les contrôles, essayez l'installateur, puis **Publier**.
 
-The Total.js route writes:
+Deux fichiers sont envoyés : le `.exe` (installation à la main) et le `.nsis.zip` signé, que l'application installe elle-même.
 
-- `/public/sage-data-bridge/latest.json`
-- `/public/sage-data-bridge/releases/vX.Y.Z/<installer.exe>`
-- `/public/sage-data-bridge/releases/vX.Y.Z/<updater.nsis.zip>`
+## Passage à la version 6.2.1
 
-The manifest URL used by the Tauri app is:
+Les versions jusqu'à 6.2.0 cherchent leurs mises à jour sur `release.zapwize.com`, qui n'existe plus, et ne connaissent pas la nouvelle clé (créée le 29 décembre 2026). Il faut installer la 6.2.1 une fois à la main ; les suivantes seront automatiques.
 
-`https://release.zapwize.com/sage-data-bridge/latest.json`
+`totaljs-release-controller.js` est l'ancien serveur ; il ne sert plus.

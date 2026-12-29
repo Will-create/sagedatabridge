@@ -1,5 +1,14 @@
 # Changelog
 
+## 6.2.1
+
+### Modifié
+- Les mises à jour automatiques passent par le serveur de SIG Facturation (`release.sigfac.safreco.tech`), avec une nouvelle clé de signature. Les versions jusqu’à 6.2.0 ne peuvent pas les recevoir : installez la 6.2.1 une fois à la main.
+- SIG Facturation 0.8.10 conserve la date de création des fiches importées.
+
+### Sécurité
+- Le jeton d’envoi et le mot de passe de l’ancienne clé ne sont plus écrits dans le code.
+
 ## 6.2.0
 
 ### Ajouté

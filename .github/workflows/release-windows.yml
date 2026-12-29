@@ -7,7 +7,7 @@ on:
         description: Release version, matching package.json/src-tauri version
         required: true
       notes:
-        description: Release notes for latest.json
+        description: Release notes shown to users
         required: false
         default: ""
 
@@ -41,8 +41,7 @@ jobs:
       - name: Upload updater artifacts to release server
         shell: pwsh
         env:
-          RELEASE_UPLOAD_URL: ${{ secrets.RELEASE_UPLOAD_URL }}
-          RELEASE_UPLOAD_TOKEN: ${{ secrets.RELEASE_UPLOAD_TOKEN }}
+          SAFRECO_SDB_UPLOAD_TOKEN: ${{ secrets.SAFRECO_SDB_UPLOAD_TOKEN }}
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_NOTES: ${{ inputs.notes }}
         run: npm run release:upload

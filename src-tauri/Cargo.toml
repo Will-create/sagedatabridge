@@ -1,6 +1,6 @@
 [package]
 name = "sage-data-bridge"
-version = "6.2.0"
+version = "6.2.1"
 description = "Sage Data Bridge - SQL Server data extraction tool"
 authors = []
 license = ""
