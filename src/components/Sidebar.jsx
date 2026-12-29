@@ -65,6 +65,7 @@ export default function Sidebar({
   dashboardOpen,
   journalsOpen,
   operationsOpen,
+  sigExportOpen,
   onSelectConnection,
   onRefreshConnection,
   onRunDiagnostics,
@@ -75,6 +76,7 @@ export default function Sidebar({
   onOpenJournals,
   onOpenInvoicing,
   onOpenOperations,
+  onOpenSigExport,
   onOpenSettings,
   disabled,
 }) {
@@ -230,6 +232,19 @@ export default function Sidebar({
               <path d="M12 4v16" />
             </svg>
             {t("sidebar_operations")}
+          </button>
+
+          <button
+            className={`sidebar-dashboard-btn ${sigExportOpen ? "active" : ""}`}
+            onClick={onOpenSigExport}
+            disabled={disabled}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M12 3v12" />
+              <path d="M7 10l5 5 5-5" />
+              <path d="M4 21h16" />
+            </svg>
+            {t("sidebar_sig_export")}
           </button>
 
           {adminMode && activeId && activeDatabase ? (

@@ -1,0 +1,7 @@
+﻿N° de facture;Date;Client;N° IFU du client;Référence;Remise globale (montant);Dépôt;Article (code);Désignation;Quantité;Prix unitaire HT;Montant HT de la ligne;TVA de la ligne (%);Total HT du document;Total TTC du document
+FA1;05/12/2025;HOMONYME (0003);;Réf/1;;0-1_2;CH1_2;Autre;10;2,13;21,25;5,5;22,75;24,19
+FA1;05/12/2025;HOMONYME (0003);;Réf/1;;0-1_2;CH-1;Chaîne;1;1,5;1,5;18;22,75;24,19
+FA2;05/12/2025;Homonyme;00099999B;Réf/1;;0-1_2;00012_TVA0;Café (TVA 0 %);3;1500;4500;0;4500;4500
+FA3;05/12/2025;Œuvre d’Élodie & Fils;00012345A;Réf/1;50;0-1_2;00012;Café;1;1000;1000;18;965;1138,7
+FA3;05/12/2025;Œuvre d’Élodie & Fils;00012345A;Réf/1;50;0-1_2;FRAIS_ANNEXES_B;Frais de port et frais annexes;1;15;15;18;965;1138,7
+FA4;05/12/2025;Homonyme (0002);;Réf/1;;0-1_2;00012;Vrac (10000 × 0,0045);1;45;45;18;45;53,1

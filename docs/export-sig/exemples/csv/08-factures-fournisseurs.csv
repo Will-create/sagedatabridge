@@ -1,0 +1,3 @@
+﻿N° de facture du fournisseur;Date;Fournisseur;N° IFU du fournisseur;Référence (commande, BL…);Objet;Dépôt;Article (code);Désignation;Quantité;Prix unitaire HT;Montant HT de la ligne;TVA de la ligne (%);Total HT du document;Total TTC du document
+Réf/1;05/12/2025;Ségou Négoce;00055555C;FF1;Import Sage, pièce FF1;0-1_2;ACH;Acheté;30;9;270;18;270;318,6
+FF2;05/12/2025;Homonyme;;Réf/1;Import Sage, pièce FF2;0-1_2;ACH;Acheté;5;10;50;18;50;59

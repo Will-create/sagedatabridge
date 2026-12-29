@@ -219,31 +219,6 @@ impl Default for QueryHistoryEntry {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ExploitationReportRecord {
-    pub key: String,
-    #[serde(default)]
-    pub report_id: String,
-    pub connection_id: String,
-    pub database: String,
-    pub year: i32,
-    #[serde(default)]
-    pub name: String,
-    #[serde(default)]
-    pub active: bool,
-    pub report: serde_json::Value,
-    pub updated_at: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ExploitationMappingsRecord {
-    pub key: String,
-    pub connection_id: String,
-    pub database: String,
-    pub mappings: serde_json::Value,
-    pub updated_at: String,
-}
-
 /// App config stored on disk
 #[derive(Debug, Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -254,10 +229,6 @@ pub struct AppConfig {
     pub saved_queries: Vec<SavedQuery>,
     pub query_history: Vec<QueryHistoryEntry>,
     pub input_history: HashMap<String, Vec<String>>,
-    #[serde(default)]
-    pub exploitation_reports: Vec<ExploitationReportRecord>,
-    #[serde(default)]
-    pub exploitation_mappings: Vec<ExploitationMappingsRecord>,
     #[serde(default)]
     pub invoice_templates: Vec<InvoiceTemplate>,
     #[serde(default = "default_active_template_id")]
@@ -430,6 +401,56 @@ pub struct AppState {
     pub config_path: PathBuf,
 }
 
+/// Budget management was removed in 6.2.0. Its records would disappear from config.json at the
+/// next save, so they are first copied, alone (no connection data), to a separate archive.
+fn archive_removed_budget_data(config_path: &std::path::Path, data_dir: &std::path::Path) {
+    let archive_path = data_dir.join("budget-archive.json");
+    if archive_path.exists() {
+        return;
+    }
+    let Some(config) = std::fs::read_to_string(config_path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+    else {
+        return;
+    };
+    let mut archive = serde_json::Map::new();
+    for key in ["exploitation_reports", "exploitation_mappings"] {
+        if let Some(records) = config.get(key).filter(|v| v.as_array().is_some_and(|a| !a.is_empty())) {
+            archive.insert(key.to_string(), records.clone());
+        }
+    }
+    if archive.is_empty() {
+        return;
+    }
+    if let Ok(json) = serde_json::to_string_pretty(&archive) {
+        if let Err(error) = std::fs::write(&archive_path, json) {
+            eprintln!("[config] budget archive failed: {error}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod budget_archive_tests {
+    use super::*;
+
+    #[test]
+    fn old_config_still_loads_and_budgets_are_archived_without_connections() {
+        let dir = std::env::temp_dir().join(format!("sdb-budget-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.json");
+        let raw = r#"{"saved_queries":[],"fiscal_year_start_month":4,"connections":[],
+            "exploitation_reports":[{"key":"h|d|2026","report":{"name":"B"}}],"secret":"motdepasse"}"#;
+        std::fs::write(&path, raw).unwrap();
+        archive_removed_budget_data(&path, &dir);
+        let archived = std::fs::read_to_string(dir.join("budget-archive.json")).unwrap();
+        assert!(archived.contains("h|d|2026"));
+        assert!(!archived.contains("motdepasse"));
+        assert_eq!(serde_json::from_str::<AppConfig>(raw).unwrap().fiscal_year_start_month, 4);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
 impl AppState {
     pub fn new() -> Self {
         let data_dir = dirs::data_local_dir()
@@ -437,6 +458,8 @@ impl AppState {
             .join("SageDataBridge");
 
         let config_path = data_dir.join("config.json");
+
+        archive_removed_budget_data(&config_path, &data_dir);
 
         // Load config from disk if it exists
         let mut config = if config_path.exists() {

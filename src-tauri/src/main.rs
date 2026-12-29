@@ -15,6 +15,7 @@ mod operations;
 mod pdf_engine;
 mod sage_compat;
 mod sage_entity_service;
+mod sig_export;
 mod state;
 
 use state::AppState;
@@ -65,14 +66,6 @@ fn main() {
             // Settings
             commands::get_settings,
             commands::save_settings,
-            commands::list_exploitation_reports,
-            commands::get_exploitation_report,
-            commands::save_exploitation_report,
-            commands::delete_exploitation_report,
-            commands::set_active_exploitation_report,
-            commands::get_exploitation_mappings,
-            commands::save_exploitation_mappings,
-            commands::reset_exploitation_mappings,
             // Field history
             commands::get_field_history,
             commands::save_field_history,
@@ -117,6 +110,10 @@ fn main() {
             export_jobs::start_table_export,
             export_jobs::list_export_jobs,
             export_jobs::cancel_export_job,
+            sig_export::sig_export_describe,
+            sig_export::sig_export_preview,
+            sig_export::sig_export_run,
+            sig_export::sig_export_open_folder,
             // Transfer, backup, and restore operations
             operations::preflight_transfer,
             operations::preflight_backup,
@@ -146,7 +143,6 @@ fn main() {
             analytics::get_grand_livre,
             analytics::get_grand_livre_page,
             analytics::get_balance,
-            analytics::get_compte_exploitation_accounts,
             analytics::get_grand_livre_auxiliaire,
             analytics::stream_grand_livre,
             analytics::export_grand_livre_xlsx,

@@ -24,6 +24,7 @@ import JournalsView from "./components/Journals";
 import OperationsWorkspace from "./components/OperationsWorkspace";
 import TemplateDesigner from "./components/Invoicing/TemplateDesigner";
 import LockScreen from "./components/LockScreen";
+import SigExport from "./components/SigExport";
 import SettingsDrawer from "./components/SettingsDrawer";
 import Sidebar from "./components/Sidebar";
 import StatusBar from "./components/StatusBar";
@@ -620,8 +621,8 @@ export default function App() {
   }, [mainView]);
 
   const returnFromAbout = useCallback(() => {
-    if (aboutReturnView === "operations") {
-      setMainView("operations");
+    if (aboutReturnView === "operations" || aboutReturnView === "sig-export") {
+      setMainView(aboutReturnView);
       return;
     }
 
@@ -742,11 +743,17 @@ export default function App() {
               setTemplateDesignerOpen(false);
               setMainView("operations");
             }}
+            onOpenSigExport={() => {
+              setInvoicingOpen(false);
+              setTemplateDesignerOpen(false);
+              setMainView("sig-export");
+            }}
             onOpenSettings={() => setSettingsOpen(true)}
             invoicingOpen={adminMode && invoicingOpen}
             dashboardOpen={mainView === "dashboard" && !invoicingOpen}
             journalsOpen={mainView === "journals" && !invoicingOpen}
             operationsOpen={mainView === "operations" && !invoicingOpen}
+            sigExportOpen={mainView === "sig-export" && !invoicingOpen}
             disabled={globalLoading}
           />
         )}
@@ -772,7 +779,7 @@ export default function App() {
           )
         ) : null}
 
-        <div className={`main-content ${mainView === "dashboard" ? "dashboard-main" : ""} ${mainView === "operations" ? "operations-main" : ""}`}>
+        <div className={`main-content ${mainView === "dashboard" ? "dashboard-main" : ""} ${["operations", "sig-export"].includes(mainView) ? "operations-main" : ""}`}>
           {workspaces.length ? (
             <WorkspaceTabs
               workspaces={workspaces}
@@ -786,6 +793,12 @@ export default function App() {
             <AboutPage onBack={returnFromAbout} onOpenSettings={() => setSettingsOpen(true)} />
           ) : mainView === "operations" ? (
             <OperationsWorkspace connections={connections} />
+          ) : mainView === "sig-export" ? (
+            <SigExport
+              connections={connections}
+              initialConnectionId={activeWorkspace?.base_connection_id ?? activeConnId}
+              initialDatabase={activeDatabase}
+            />
           ) : adminMode && invoicingOpen && activeConnId && activeDatabase ? (
             <Invoicing
               connId={activeConnId}

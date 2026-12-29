@@ -1,0 +1,10 @@
+﻿Code article;Désignation;Prix unitaire HT;Prix unitaire TTC (converti en HT);Unité;Stock de départ;Description;Nature fiscale (bien, service…);TVA (groupe ou taux);Date de création
+00012;Café moulu 250 g;1500;;Pièce;1,5;Créé dans Sage le 05/11/2019;LOCBIE;B;05/11/2019
+CH-1;Chaîne;1,5;;Pièce;1,5;Créé dans Sage le 05/11/2019;LOCBIE;B;05/11/2019
+CH1_2;Autre chaîne;2,13;;Pièce;1,5;Créé dans Sage le 05/11/2019;LOCBIE;C55;05/11/2019
+1.500;Code à point;1234567,89;;Pièce;1,5;Créé dans Sage le 05/11/2019;LOCBIE;C;05/11/2019
+TTC;Prix TTC;;1180;Pièce;1,5;Créé dans Sage le 05/11/2019;LOCBIE;B;05/11/2019
+SRV;Prestation;100;;Pièce;;Créé dans Sage le 05/11/2019;LOCSER;B;05/11/2019
+ACH;Acheté;10;;Pièce;65;Créé dans Sage le 05/11/2019;LOCBIE;B;05/11/2019
+00012_TVA0;Café moulu 250 g (TVA 0 %);1500;;Pièce;;;LOCBIE;A;
+FRAIS_ANNEXES_B;Frais de port et frais annexes (TVA 18 %);0;;;;;LOCSER;B;

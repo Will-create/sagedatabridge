@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { checkUpdate, installUpdate, onUpdaterEvent } from "@tauri-apps/api/updater";
 import { relaunch } from "@tauri-apps/api/process";
 
@@ -36,6 +36,7 @@ export default function UpdatePrompter() {
   const [status, setStatus] = useState("CHECKING");
   const [error, setError] = useState("");
   const [installing, setInstalling] = useState(false);
+  const updateFound = useRef(false);
 
   useEffect(() => {
     if (!isTauriRuntime()) return undefined;
@@ -48,7 +49,8 @@ export default function UpdatePrompter() {
         stopUpdaterEvents = await onUpdaterEvent(({ error: updaterError, status: nextStatus }) => {
           if (cancelled) return;
           setStatus(nextStatus);
-          if (updaterError) {
+          // A failed check (offline, server down) is not an available update.
+          if (updaterError && updateFound.current) {
             setError(updaterError);
             setInstalling(false);
             setVisible(true);
@@ -66,6 +68,7 @@ export default function UpdatePrompter() {
         if (cancelled) return;
 
         if (update.shouldUpdate) {
+          updateFound.current = true;
           setManifest(update.manifest ?? null);
           setStatus("PENDING");
           setVisible(true);

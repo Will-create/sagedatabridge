@@ -282,15 +282,6 @@ pub struct DashboardTiersRow {
     pub last_movement_date: Option<String>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone, Default)]
-pub struct ExploitationAccountMonthRow {
-    pub account_no: String,
-    pub account_label: String,
-    pub month: u32,
-    pub debit: Decimal,
-    pub credit: Decimal,
-}
-
 fn load_connection_config(
     state: &State<'_, AppState>,
     id: &str,
@@ -2588,228 +2579,6 @@ pub async fn get_balance(
     })
 }
 
-/// Aggregate Sage movements once per account and calendar month for the operating
-/// statement. The Sage database remains strictly read-only; classification and
-/// statement formulas are applied in the application layer using local mappings.
-#[tauri::command]
-pub async fn get_compte_exploitation_accounts(
-    state: State<'_, AppState>,
-    id: String,
-    date_from: String,
-    date_to: String,
-) -> Result<DashboardResponse<Vec<ExploitationAccountMonthRow>>, String> {
-    let config = load_connection_config(&state, &id)?;
-    let hint_schema = state.get_connection_schema(&id);
-    let timeout_secs = dashboard_timeout_secs(state.inner());
-    let mut client = get_active_client(state.inner(), &id).await?;
-
-    let (sql, table_name, warnings) = if should_use_sage1000_analytics(
-        &mut client,
-        hint_schema.as_ref(),
-        "get_compte_exploitation_accounts",
-    )
-    .await?
-    {
-        let Some(context) = resolve_sage1000_context(&mut client).await? else {
-            return Ok(empty_vec_response(vec![
-                "Sage 1000 accounting tables were not detected".to_string(),
-            ]));
-        };
-        let table_name = context.entries.sql_name();
-        let sql = format!(
-            r#"
-            WITH base AS (
-                SELECT
-                    parsed_date = TRY_CAST({date_col} AS DATE),
-                    account_no = {account_no},
-                    account_label = {account_label},
-                    debit = {debit},
-                    credit = {credit}
-                FROM {entries} e
-                LEFT JOIN {accounts} cg ON {entry_account_fk} = {account_pk}
-                WHERE TRY_CAST({date_col} AS DATE) BETWEEN {date_from} AND {date_to}
-            )
-            SELECT
-                account_no,
-                MAX(account_label) AS account_label,
-                MONTH(parsed_date) AS [month],
-                SUM(debit) AS debit,
-                SUM(credit) AS credit
-            FROM base
-            WHERE parsed_date IS NOT NULL AND account_no <> ''
-            GROUP BY account_no, MONTH(parsed_date)
-            ORDER BY account_no, [month]
-            "#,
-            date_col = qualify("e", "eDate"),
-            account_no = text_or_empty(&qualify("cg", "codeCompte"), 64),
-            account_label = text_or_empty(&qualify("cg", "Caption"), 255),
-            debit = decimal_or_zero(&qualify("e", "debit")),
-            credit = decimal_or_zero(&qualify("e", "credit")),
-            entries = context.entries.sql_name(),
-            accounts = context.accounts.sql_name(),
-            entry_account_fk = qualify("e", "oidcompteGeneral"),
-            account_pk = qualify("cg", "oid"),
-            date_from = sql_literal(&date_from),
-            date_to = sql_literal(&date_to),
-        );
-        (sql, table_name, Vec::new())
-    } else {
-        let (entry_context, warnings) =
-            resolve_entry_context_smart(&mut client, hint_schema.as_ref()).await?;
-        let Some(entry_context) = entry_context else {
-            return Ok(empty_vec_response(warnings));
-        };
-        let account_lookup = if let Some(ref schema) = hint_schema {
-            if !schema.edition.is_generic() {
-                schema_lookup_context(
-                    &mut client,
-                    &schema.table_comptes,
-                    &schema.col_compte_num,
-                    &schema.col_compte_lib,
-                    &schema.col_compte_type,
-                )
-                .await?
-                .or(resolve_lookup_context(
-                    &mut client,
-                    ACCOUNT_TABLE_CANDIDATES,
-                    &["CG_Num", "CT_Num", "COMPTE", "ACCOUNT_NO"],
-                    &[
-                        "CG_Intitule",
-                        "CT_Intitule",
-                        "LIBELLE_COMPTE",
-                        "ACCOUNT_LABEL",
-                        "ACCOUNT_NAME",
-                    ],
-                    &[],
-                )
-                .await?)
-            } else {
-                resolve_lookup_context(
-                    &mut client,
-                    ACCOUNT_TABLE_CANDIDATES,
-                    &["CG_Num", "CT_Num", "COMPTE", "ACCOUNT_NO"],
-                    &[
-                        "CG_Intitule",
-                        "CT_Intitule",
-                        "LIBELLE_COMPTE",
-                        "ACCOUNT_LABEL",
-                        "ACCOUNT_NAME",
-                    ],
-                    &[],
-                )
-                .await?
-            }
-        } else {
-            resolve_lookup_context(
-                &mut client,
-                ACCOUNT_TABLE_CANDIDATES,
-                &["CG_Num", "CT_Num", "COMPTE", "ACCOUNT_NO"],
-                &[
-                    "CG_Intitule",
-                    "CT_Intitule",
-                    "LIBELLE_COMPTE",
-                    "ACCOUNT_LABEL",
-                    "ACCOUNT_NAME",
-                ],
-                &[],
-            )
-            .await?
-        };
-        let parsed_date = format!(
-            "TRY_CAST({} AS DATE)",
-            qualify("e", &entry_context.date_col)
-        );
-        let account_no = text_or_empty(&qualify("e", &entry_context.account_col), 64);
-        let account_label = match (&account_lookup, &entry_context.account_label_col) {
-            (Some(lookup), Some(entry_label)) => format!(
-                "COALESCE(CAST({} AS NVARCHAR(255)), CAST({} AS NVARCHAR(255)), CAST('' AS NVARCHAR(255)))",
-                qualify("a", &lookup.label_col), qualify("e", entry_label)
-            ),
-            (Some(lookup), None) => text_or_empty(&qualify("a", &lookup.label_col), 255),
-            (None, Some(entry_label)) => text_or_empty(&qualify("e", entry_label), 255),
-            (None, None) => "CAST('' AS NVARCHAR(255))".to_string(),
-        };
-        let account_join = account_lookup
-            .as_ref()
-            .map(|lookup| {
-                format!(
-                    "LEFT JOIN {} a ON {} = {}",
-                    lookup.table.sql_name(),
-                    qualify("a", &lookup.code_col),
-                    qualify("e", &entry_context.account_col)
-                )
-            })
-            .unwrap_or_default();
-        let table_name = entry_context.table.sql_name();
-        let sql = format!(
-            r#"
-            WITH base AS (
-                SELECT
-                    parsed_date = {parsed_date},
-                    account_no = {account_no},
-                    account_label = {account_label},
-                    debit = {debit},
-                    credit = {credit}
-                FROM {entries} e
-                {account_join}
-                WHERE {parsed_date} BETWEEN {date_from} AND {date_to}
-            )
-            SELECT
-                account_no,
-                MAX(account_label) AS account_label,
-                MONTH(parsed_date) AS [month],
-                SUM(debit) AS debit,
-                SUM(credit) AS credit
-            FROM base
-            WHERE parsed_date IS NOT NULL AND account_no <> ''
-            GROUP BY account_no, MONTH(parsed_date)
-            ORDER BY account_no, [month]
-            "#,
-            parsed_date = parsed_date,
-            account_no = account_no,
-            account_label = account_label,
-            debit = entry_context.debit_expr,
-            credit = entry_context.credit_expr,
-            entries = entry_context.table.sql_name(),
-            account_join = account_join,
-            date_from = sql_literal(&date_from),
-            date_to = sql_literal(&date_to),
-        );
-        (sql, table_name, warnings)
-    };
-
-    let data = db::execute_logged_query(
-        &mut client,
-        &sql,
-        db::QueryExecutionContext::new(
-            "get_compte_exploitation_accounts",
-            "compte_exploitation_monthly_accounts",
-        )
-        .with_connection_id(id)
-        .with_database(config.database)
-        .with_table(table_name)
-        .with_timeout_secs(timeout_secs),
-    )
-    .await?;
-    let indexes = column_index_map(&data);
-    let rows = data
-        .rows
-        .iter()
-        .map(|row| ExploitationAccountMonthRow {
-            account_no: row_string(row, &indexes, "account_no").unwrap_or_default(),
-            account_label: row_string(row, &indexes, "account_label").unwrap_or_default(),
-            month: row_i64(row, &indexes, "month").clamp(1, 12) as u32,
-            debit: row_decimal(row, &indexes, "debit"),
-            credit: row_decimal(row, &indexes, "credit"),
-        })
-        .collect();
-
-    Ok(DashboardResponse {
-        data: rows,
-        warning: join_warnings(warnings),
-    })
-}
-
 #[tauri::command]
 pub async fn get_grand_livre_auxiliaire(
     state: State<'_, AppState>,
@@ -3351,14 +3120,14 @@ struct ZipEntryMeta {
     local_header_offset: u64,
 }
 
-struct ZipStream<W: Write + Seek> {
+pub(crate) struct ZipStream<W: Write + Seek> {
     writer: W,
     entries: Vec<ZipEntryMeta>,
     current: Option<ZipEntryMeta>,
 }
 
 impl<W: Write + Seek> ZipStream<W> {
-    fn new(writer: W) -> Self {
+    pub(crate) fn new(writer: W) -> Self {
         Self {
             writer,
             entries: Vec::new(),
@@ -3366,7 +3135,7 @@ impl<W: Write + Seek> ZipStream<W> {
         }
     }
 
-    fn start_entry(&mut self, name: &str) -> Result<(), String> {
+    pub(crate) fn start_entry(&mut self, name: &str) -> Result<(), String> {
         if self.current.is_some() {
             return Err("A ZIP entry is already open".to_string());
         }
@@ -3395,7 +3164,7 @@ impl<W: Write + Seek> ZipStream<W> {
         Ok(())
     }
 
-    fn write_entry_data(&mut self, data: &[u8]) -> Result<(), String> {
+    pub(crate) fn write_entry_data(&mut self, data: &[u8]) -> Result<(), String> {
         let Some(current) = self.current.as_mut() else {
             return Err("No ZIP entry is open".to_string());
         };
@@ -3408,7 +3177,7 @@ impl<W: Write + Seek> ZipStream<W> {
         Ok(())
     }
 
-    fn finish_entry(&mut self) -> Result<(), String> {
+    pub(crate) fn finish_entry(&mut self) -> Result<(), String> {
         let Some(mut current) = self.current.take() else {
             return Err("No ZIP entry is open".to_string());
         };
@@ -3427,7 +3196,7 @@ impl<W: Write + Seek> ZipStream<W> {
         self.finish_entry()
     }
 
-    fn finish(mut self) -> Result<(), String> {
+    pub(crate) fn finish(mut self) -> Result<(), String> {
         if self.current.is_some() {
             return Err("Cannot finish ZIP while an entry is open".to_string());
         }

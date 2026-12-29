@@ -1,0 +1,36 @@
+﻿EXPORT SAGE VERS SIG FACTURATION
+
+Base Sage : limites-csv
+Date : 29/12/2026 01:48
+
+AVANT D’IMPORTER
+- Faire une sauvegarde de SIG.
+- Faire l’import sur un SIG dont le stock et les documents n’ont pas déjà été repris.
+
+ORDRE D’IMPORT (Paramètres → Import de données)
+Choisir le type indiqué, envoyer le fichier tel quel, vérifier l’aperçu puis valider.
+
+1. 01-tva.csv → type « Taux de TVA » : 1 enregistrement(s)
+2. 02-depots.csv → type « Dépôts » : 2 enregistrement(s)
+3. 03-clients.csv → type « Clients » : 6 enregistrement(s)
+4. 04-fournisseurs.csv → type « Fournisseurs » (module Achats de SIG requis) : 2 enregistrement(s)
+5. 05-produits.csv → type « Produits et services » : 9 enregistrement(s)
+6. 06-proformas.csv → type « Proformas / devis » (module Devis de SIG requis) : 1 enregistrement(s)
+7. 07-factures-clients.csv → type « Factures clients (historique) » : 4 enregistrement(s)
+8. 08-factures-fournisseurs.csv → type « Factures fournisseurs (achats) » (module Achats de SIG requis) : 2 enregistrement(s)
+
+À SAVOIR
+- SIG ne lit pas les archives ZIP : extraire les fichiers avant de les importer.
+- Les factures fournisseurs ajoutent leurs quantités au stock de SIG. Quand articles et factures fournisseurs sont exportés ensemble, le stock de départ en tient compte : importer les deux fichiers.
+- Les factures clients arrivent au statut Brouillon et ne touchent pas au stock. Ce sont des pièces d’historique : ne pas les faire signer par le boîtier fiscal.
+- Le détail des anomalies est dans rapport-anomalies.csv (ne pas l’importer).
+
+NON REPRIS PAR SIG
+- Date de création des fiches : Elle est dans les fichiers, mais SIG 0.8.9 l’ignore et note la date d’import. Il faut une version de SIG avec le champ « Date de création ». Pour les articles et les dépôts, elle est aussi reprise dans la description.
+- Informations de l’entreprise : SIG n’a pas d’import pour la fiche société : à saisir dans Paramètres → Entreprise.
+- Familles d’articles : SIG n’a pas de familles. La famille Sage est reprise dans la description de l’article.
+- Tarifs multiples : SIG n’a qu’un prix de vente par article : le prix de vente principal est repris.
+- Stock par dépôt : SIG n’importe qu’un stock global par article : la somme des dépôts est reprise.
+- Avoirs et retours : SIG refuse les quantités négatives à l’import : ces pièces sont exclues et listées.
+- Règlements : SIG n’importe pas les règlements : le solde des factures est à reprendre dans SIG.
+- Salariés et autres tiers : SIG ne connaît que les clients et les fournisseurs.

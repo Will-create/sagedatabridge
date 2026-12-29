@@ -330,37 +330,6 @@ export const getDashboardTiers = (id, tiersType = "all", search = "") =>
     { timeoutMs: getDashboardTimeoutMs(), label: "Dashboard tiers" },
   );
 
-export const listExploitationReports = (id, year) =>
-  invoke("list_exploitation_reports", { id, year });
-
-export const getExploitationReport = (id, year, reportId = null) =>
-  invoke("get_exploitation_report", { id, year, reportId });
-
-export const saveExploitationReport = (id, year, report) =>
-  invoke("save_exploitation_report", { id, year, report });
-
-export const deleteExploitationReport = (id, year, reportId = null) =>
-  invoke("delete_exploitation_report", { id, year, reportId });
-
-export const setActiveExploitationReport = (id, year, reportId) =>
-  invoke("set_active_exploitation_report", { id, year, reportId });
-
-export const getExploitationMappings = (id) =>
-  invoke("get_exploitation_mappings", { id });
-
-export const saveExploitationMappings = (id, mappings) =>
-  invoke("save_exploitation_mappings", { id, mappings });
-
-export const resetExploitationMappings = (id) =>
-  invoke("reset_exploitation_mappings", { id });
-
-export const getCompteExploitationAccounts = (id, dateFrom, dateTo) =>
-  invokeWithTimeout(
-    "get_compte_exploitation_accounts",
-    { id, dateFrom, dateTo },
-    { timeoutMs: getDashboardTimeoutMs(), label: "Compte d'exploitation" },
-  );
-
 async function streamDashboardRows(command, payload, events, handlers = {}, options = {}) {
   const rows = [];
   const maxRetainedRows = Number.isFinite(Number(options.maxRetainedRows))
@@ -909,3 +878,22 @@ export const listBridgePostingBatches = (id) =>
   invoke("list_bridge_posting_batches", { id });
 export const prepareBridgeExport = (id, batchId, adapterType = "neutral") =>
   invoke("prepare_bridge_export", { id, batchId, adapterType });
+
+// ─── Export to SIG Facturation ───────────────────────────────────────────────
+
+export const sigExportDescribe = (connectionId) =>
+  invokeWithTimeout("sig_export_describe", { connectionId }, {
+    timeoutMs: METADATA_TIMEOUT_MS,
+    label: "Lecture de la base Sage",
+  });
+export const sigExportPreview = (connectionId, entities, options) =>
+  invokeWithTimeout("sig_export_preview", { connectionId, entities, options }, {
+    timeoutMs: LARGE_EXPORT_TIMEOUT_MS,
+    label: "Contrôle des données",
+  });
+export const sigExportRun = (spec) =>
+  invokeWithTimeout("sig_export_run", { spec }, {
+    timeoutMs: LARGE_EXPORT_TIMEOUT_MS,
+    label: "Export vers SIG Facturation",
+  });
+export const sigExportOpenFolder = (path) => invoke("sig_export_open_folder", { path });

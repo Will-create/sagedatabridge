@@ -21,6 +21,15 @@ npm run tauri dev
 npm run tauri build
 ```
 
+## Export vers SIG Facturation
+
+Menu **Exportation** : choisir la connexion et la base Sage, les données, contrôler, puis exporter. Les fichiers s'importent dans SIG par *Paramètres → Import de données*, dans l'ordre de leurs numéros.
+
+- Correspondances et limites : [docs/export-sig/MAPPING.md](docs/export-sig/MAPPING.md)
+- Résultats des essais avec SIG : [docs/export-sig/RAPPORT-INTEROPERABILITE.md](docs/export-sig/RAPPORT-INTEROPERABILITE.md)
+- Exemples de fichiers : `docs/export-sig/exemples/`
+- Rejouer les essais (Git Bash) : `interop/run.sh DOSSIER [BASE_SAGE...]`
+
 ## Release, updater, and upload workflow
 
 The app uses the Tauri v1 updater. The updater manifest is expected at:

@@ -27,7 +27,7 @@ pub struct TableExportSpec {
     pub file_path: String,
 }
 
-fn now() -> String {
+pub(crate) fn now() -> String {
     chrono::Utc::now().to_rfc3339()
 }
 
@@ -47,7 +47,7 @@ fn emit_job(app: &AppHandle, job: &ExportJob) {
     let _ = app.emit_all("export_job_updated", job.clone());
 }
 
-fn update_job<F>(app: &AppHandle, id: &str, update: F) -> Result<ExportJob, String>
+pub(crate) fn update_job<F>(app: &AppHandle, id: &str, update: F) -> Result<ExportJob, String>
 where
     F: FnOnce(&mut ExportJob),
 {
@@ -64,7 +64,7 @@ where
     Ok(job)
 }
 
-fn is_cancelled(app: &AppHandle, id: &str) -> bool {
+pub(crate) fn is_cancelled(app: &AppHandle, id: &str) -> bool {
     app.state::<AppState>()
         .export_jobs
         .lock()
@@ -608,10 +608,8 @@ mod tests {
     #[test]
     fn creates_excel_part_paths() {
         assert_eq!(
-            part_path(Path::new("/tmp/export.xlsx"), 3)
-                .unwrap()
-                .to_string_lossy(),
-            "/tmp/export.part-003.xlsx"
+            part_path(Path::new("/tmp/export.xlsx"), 3).unwrap(),
+            Path::new("/tmp").join("export.part-003.xlsx")
         );
     }
 }

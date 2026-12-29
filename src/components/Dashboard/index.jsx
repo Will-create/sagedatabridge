@@ -41,8 +41,6 @@ import {
   toNumber,
 } from "./amounts";
 import { useExportJobs } from "../../exportJobs";
-import CompteExploitationTab from "./CompteExploitation";
-import { EXPLOITATION_MONTHS } from "./exploitationModel";
 import { BALANCE_AMOUNT_FIELDS, buildBalanceTotals } from "./balanceModel";
 
 function useCollapse() {
@@ -70,7 +68,6 @@ const TAB_IDS = {
   BALANCE: "balance",
   FOURNISSEURS: "fournisseurs",
   CLIENTS: "clients",
-  COMPTE_EXPLOITATION: "compte_exploitation",
   TIERS: "tiers",
 };
 
@@ -330,50 +327,6 @@ function buildWorksheet(rows, columnRoles, lang, options = {}) {
   if (merges.length) sheet["!merges"] = merges;
 
   return sheet;
-}
-
-function buildExploitationWorksheet(report, t, lang, options = {}) {
-  const preambleCount = 5;
-  const comparing = !!report.hasBudget;
-  const sheetRows = [
-    { kind: "header", values: [t("dashboard_label"), ...(comparing ? EXPLOITATION_MONTHS.flatMap((month) => [month, "", ""]) : EXPLOITATION_MONTHS), ...(comparing ? ["TOTAL", "", ""] : ["TOTAL"])] },
-    ...(comparing ? [{ kind: "header", values: ["", ...EXPLOITATION_MONTHS.flatMap(() => [t("exploitation_budget"), t("exploitation_actual"), t("exploitation_variance")]), t("exploitation_budget"), t("exploitation_actual"), t("exploitation_variance")] }] : []),
-    ...report.rows.map((row) => ({
-      kind: row.kind === "section" ? "group" : row.kind === "total" ? "total" : "data",
-      values: row.kind === "section"
-        ? [row.label, ...Array(comparing ? 39 : 13).fill("")]
-        : comparing
-          ? [row.label, ...Array.from({ length: 12 }, (_, month) => [row.budget[month], row.actual[month], row.variance[month]]).flat(), row.totalBudget, row.totalActual, row.totalVariance]
-          : [row.label, ...row.actual, row.totalActual],
-    })),
-  ];
-  const valueColumnCount = comparing ? 39 : 13;
-  const worksheet = buildWorksheet(sheetRows, ["text", ...Array(valueColumnCount).fill("balance")], lang, options);
-  const monthHeaderRow = preambleCount;
-  if (comparing) worksheet["!merges"] = [
-      ...(worksheet["!merges"] || []),
-      ...Array.from({ length: 12 }, (_, month) => ({ s: { r: monthHeaderRow, c: 1 + month * 3 }, e: { r: monthHeaderRow, c: 3 + month * 3 } })),
-      { s: { r: monthHeaderRow, c: 37 }, e: { r: monthHeaderRow, c: 39 } },
-      { s: { r: monthHeaderRow, c: 0 }, e: { r: monthHeaderRow + 1, c: 0 } },
-    ];
-  report.rows.forEach((row, rowIndex) => {
-    if (row.format !== "percent") return;
-    for (let column = 1; column <= valueColumnCount; column += 1) {
-      const cell = worksheet[XLSX.utils.encode_cell({ r: preambleCount + (comparing ? 2 : 1) + rowIndex, c: column })];
-      if (cell?.t === "n") cell.z = "0.00%";
-    }
-  });
-  return worksheet;
-}
-
-function buildExploitationDetailWorksheet(detail, t, lang, options = {}) {
-  const rows = [
-    { kind: "group", values: [detail.line.lineLabel, "", "", "", "", "", ""] },
-    { kind: "header", values: [t("dashboard_date"), t("dashboard_journal"), t("dashboard_account_no"), t("dashboard_label"), t("dashboard_ref_piece"), t("dashboard_debit"), t("dashboard_credit")] },
-    ...detail.movements.map((row) => ({ kind: "data", values: [row.date || "", row.journal || "", row.account_no || "", row.account_label || row.description || "", row.ref_piece || "", toNumber(row.debit), toNumber(row.credit)] })),
-    { kind: "total", values: [t("dashboard_total"), "", "", "", "", detail.accounts.reduce((sum, row) => sum + toNumber(row.debit), 0), detail.accounts.reduce((sum, row) => sum + toNumber(row.credit), 0)] },
-  ];
-  return buildWorksheet(rows, ["text", "text", "text", "text", "text", "debit", "credit"], lang, options);
 }
 
 function yieldToUi() {
@@ -2024,7 +1977,6 @@ export default function Dashboard({
   const [exportError, setExportError] = useState(null);
   const [grandLivreExportProgress, setGrandLivreExportProgress] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
-  const [exploitationExportData, setExploitationExportData] = useState(null);
   const [headerCollapsed, setHeaderCollapsed] = useCollapse();
   const deferredGrandLivreSearch = useDeferredValue(grandLivreSearch);
   const deferredTiersSearch = useDeferredValue(tiersSearch);
@@ -2105,9 +2057,7 @@ export default function Dashboard({
           ? fournisseursState.loading
           : activeTab === TAB_IDS.CLIENTS
             ? clientsState.loading
-            : activeTab === TAB_IDS.COMPTE_EXPLOITATION
-              ? false
-              : tiersState.loading;
+            : tiersState.loading;
 
   useEffect(() => {
     setActiveTab(TAB_IDS.OVERVIEW);
@@ -2140,7 +2090,6 @@ export default function Dashboard({
     { id: TAB_IDS.OVERVIEW, label: t("dashboard_tab_overview") },
     { id: TAB_IDS.GRAND_LIVRE, label: t("dashboard_tab_grand_livre") },
     { id: TAB_IDS.BALANCE, label: t("dashboard_tab_balance") },
-    { id: TAB_IDS.COMPTE_EXPLOITATION, label: t("dashboard_tab_exploitation") },
     { id: TAB_IDS.TIERS, label: t("dashboard_tab_tiers") },
     { id: TAB_IDS.FOURNISSEURS, label: t("dashboard_tab_suppliers") },
     { id: TAB_IDS.CLIENTS, label: t("dashboard_tab_clients") },
@@ -2280,24 +2229,6 @@ export default function Dashboard({
     ]);
   }, [buildExportOptions, exportSheet, lang, t]);
 
-  const exportExploitationTab = useCallback(async (report) => {
-    if (!report?.rows?.length) return;
-    await exportSheet(TAB_IDS.COMPTE_EXPLOITATION, async () => [
-      { name: "Compte exploitation", worksheet: buildExploitationWorksheet(report, t, lang, {
-        ...buildExportOptions(report.title || `${t("dashboard_tab_exploitation")} ${report.year || ""}`),
-        title: `${report.title || databaseName || t("dashboard_tab_exploitation")} · ${report.year || ""}`,
-        period: `${t("exploitation_year")}: ${report.year || ""}`,
-      }) },
-    ]);
-  }, [buildExportOptions, databaseName, exportSheet, lang, t]);
-
-  const exportExploitationDetail = useCallback(async (detail) => {
-    await exportSheet(`${TAB_IDS.COMPTE_EXPLOITATION}-detail`, async () => [{
-      name: "Detail exploitation",
-      worksheet: buildExploitationDetailWorksheet(detail, t, lang, buildExportOptions(detail.line.lineLabel)),
-    }]);
-  }, [buildExportOptions, exportSheet, lang, t]);
-
   const exportTiersTab = useCallback(async (rows) => {
     if (!rows.length) return;
     await exportSheet(TAB_IDS.TIERS, async () => {
@@ -2362,14 +2293,6 @@ export default function Dashboard({
           return [
             { name: "Vue Générale", worksheet: buildOverviewWorksheet(data.overview, t, lang, buildExportOptions(t("dashboard_tab_overview"))) },
             { name: "Balance", worksheet: buildBalanceWorksheet(data.balance, t, lang, buildExportOptions(t("dashboard_tab_balance"))) },
-            ...(exploitationExportData?.rows?.length ? [{
-              name: "Compte exploitation",
-              worksheet: buildExploitationWorksheet(exploitationExportData, t, lang, {
-                ...buildExportOptions(exploitationExportData.title || t("dashboard_tab_exploitation")),
-                title: `${exploitationExportData.title || databaseName || t("dashboard_tab_exploitation")} · ${exploitationExportData.year || ""}`,
-                period: `${t("exploitation_year")}: ${exploitationExportData.year || ""}`,
-              }),
-            }] : []),
             {
               name: "Notes",
               worksheet: buildWorksheet(
@@ -2398,7 +2321,7 @@ export default function Dashboard({
     } finally {
       setExportingWorkbook(false);
     }
-  }, [beginLocalJob, buildExportOptions, connId, databaseName, dateFrom, dateTo, exploitationExportData, fetchAllSheetsData, lang, t, updateLocalJob]);
+  }, [beginLocalJob, buildExportOptions, connId, databaseName, dateFrom, dateTo, fetchAllSheetsData, lang, t, updateLocalJob]);
 
   return (
     <div className="dashboard-view">
@@ -2535,10 +2458,6 @@ export default function Dashboard({
             onExport={exportBalanceTab}
             exporting={tabExportIsActive(TAB_IDS.BALANCE)}
           />
-        ) : null}
-
-        {activeTab === TAB_IDS.COMPTE_EXPLOITATION ? (
-          <CompteExploitationTab connId={connId} databaseName={databaseName} t={t} lang={lang} refreshTick={refreshTick} onExport={exportExploitationTab} onExportDetail={exportExploitationDetail} onReportChange={setExploitationExportData} exporting={tabExportIsActive(TAB_IDS.COMPTE_EXPLOITATION)} />
         ) : null}
 
         {activeTab === TAB_IDS.TIERS ? (

@@ -1,0 +1,31 @@
+﻿Données;Clé Sage;Libellé;État;Niveau;Message
+Taux de TVA;C18;C18 TVA C18;Non exporté;Exclusion;Déjà dans SIG : groupe B (18 %).
+Taux de TVA;C10;C10 TVA C10;Non exporté;Exclusion;Déjà dans SIG : groupe C (10 %).
+Taux de TVA;C00;C00 TVA C00;Non exporté;Exclusion;Déjà dans SIG : groupe A (0 %).
+Taux de TVA;C55;C55 TVA C55;Exporté;Information;Taux hors des groupes officiels A à P : il sera créé dans SIG, mais le boîtier fiscal ne le connaît pas.
+Dépôts;2;0-1 Annexe;Exporté;Avertissement;Code « 0-1 » déjà pris pour SIG : exporté sous « 0-1_2 ».
+Dépôts;2;0-1 Annexe;Exporté;Avertissement;Date de création inconnue : SIG notera la date d’import.
+Clients;0001;0001 Œuvre d’Élodie & Fils;Exporté;Information;Sage date la fiche du 20/12/2024, mais elle est utilisée dès le 29/02/2016 : cette date plus ancienne est retenue.
+Clients;0002;0002 Homonyme;Exporté;Avertissement;Doublon possible : même nom que 0004. Exporté sous « Homonyme (0002) » pour que SIG ne fusionne pas les deux fiches.
+Clients;0002;0002 Homonyme;Exporté;Information;Sans IFU : classé client consommateur (CC). L’IFU est obligatoire pour facturer une société.
+Clients;0002;0002 Homonyme;Exporté;Avertissement;Adresse e-mail « pas un mail » incorrecte : non exportée.
+Clients;0003;0003 HOMONYME;Exporté;Avertissement;Doublon possible : même nom que 0004. Exporté sous « HOMONYME (0003) » pour que SIG ne fusionne pas les deux fiches.
+Clients;0003;0003 HOMONYME;Exporté;Information;Sans IFU : classé client consommateur (CC). L’IFU est obligatoire pour facturer une société.
+Clients;0005;0005 Agence;Non exporté;Erreur;Même IFU (00012345A) que 0001 Œuvre d’Élodie & Fils : SIG n’accepte qu’une fiche par IFU. Ses documents sont rattachés à cette fiche.
+Clients;0006;0006 ;Non exporté;Erreur;Nom / raison sociale vide : obligatoire dans SIG.
+Clients;0007;"0007 =SOMME(1;2)";Exporté;Information;Sans IFU : classé client consommateur (CC). L’IFU est obligatoire pour facturer une société.
+Clients;0008;0008 ;Non exporté;Erreur;Nom / raison sociale vide : obligatoire dans SIG.
+Clients;0009;0009 Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long;Exporté;Avertissement;Nom raccourci à 255 caractères.
+Clients;0009;0009 Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long Très long;Exporté;Information;Sans IFU : classé client consommateur (CC). L’IFU est obligatoire pour facturer une société.
+Produits et services;CH1;CH1 Autre chaîne;Exporté;Avertissement;Prix 2,125 arrondi à deux décimales par SIG.
+Produits et services;CH1;CH1 Autre chaîne;Exporté;Avertissement;SIG confond le code « CH1 » avec celui d’un autre article : exporté sous « CH1_2 ».
+Produits et services;SANS;SANS ;Non exporté;Erreur;Désignation vide : obligatoire dans SIG.
+Produits et services;NEG;NEG Prix négatif;Non exporté;Erreur;Prix négatif : refusé par SIG.
+Produits et services;ACH;ACH Acheté;Exporté;Information;Stock de départ 65 : les factures d’achat exportées ajouteront 35 pour retrouver 100.
+Produits et services;00012_TVA0;00012_TVA0 Café moulu 250 g (TVA 0 %);Exporté;Information;Créé pour les documents de 00012 facturés à 0 % au lieu de 18 % : SIG applique toujours la TVA de l’article.
+Produits et services;FRAIS_ANNEXES_B;FRAIS_ANNEXES_B Frais de port et frais annexes (TVA 18 %);Exporté;Information;Créé pour les frais de port et de pied des documents.
+Factures clients (historique);FA3;FA3 Œuvre d’Élodie & Fils;Exporté;Information;Frais de pied de document (15) repris en ligne.
+Factures clients (historique);FA3;FA3 Œuvre d’Élodie & Fils;Exporté;Information;Escompte ou remise de pied (50) repris en remise globale.
+Factures clients (historique);FA4;FA4 Homonyme (0002);Exporté;Information;« Vrac » : prix unitaire trop fin pour SIG, ligne reprise en un montant global.
+Factures clients (historique);FA5;FA5 Homonyme (0002);Non exporté;Erreur;Ligne négative (« Retour ») : SIG n’accepte que des quantités et prix positifs.
+Factures fournisseurs (achats);FF1;FF1 Ségou Négoce;Exporté;Information;Remise et frais de pied (-30) répartis sur les prix : SIG n’a pas de remise globale à l’achat.

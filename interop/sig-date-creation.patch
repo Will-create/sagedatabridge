@@ -1,0 +1,70 @@
+diff --git a/app/Import/Catalogue.php b/app/Import/Catalogue.php
+index 49f6348..9e1f37f 100644
+--- a/app/Import/Catalogue.php
++++ b/app/Import/Catalogue.php
+@@ -25,6 +25,11 @@ final class Catalogue
+         'compte_tiers' => ['libelle' => 'Compte de tiers', 'mots' => ['compte auxiliaire', 'code tiers', 'compte tiers', 'n compte', 'numero de compte', 'code client', 'code fournisseur']],
+     ];
+ 
++    /** Creation date in the former software: becomes the creation date of the record in SIG. */
++    private const CREATION = [
++        'created_at' => ['libelle' => 'Date de création', 'type' => 'date', 'mots' => ['date creation', 'cree le', 'date de creation de la fiche', 'creation']],
++    ];
++
+     private const LIGNES = [
+         'produit_id' => ['libelle' => 'Article (code)', 'ligne' => true, 'type' => 'ref', 'ref' => 'produits', 'mots' => ['ref', 'reference', 'reference article', 'ref article', 'code', 'code article', 'code produit', 'article', 'produit', 'sku', 'item code', 'n article']],
+         'designation' => ['libelle' => 'Désignation', 'ligne' => true, 'mots' => ['description', 'libelle', 'libelle article', 'designation article', 'designation des articles', 'designation des marchandises', 'nature', 'prestation', 'prestations', 'item', 'produits', 'articles', 'intitule', 'detail', 'details']],
+@@ -69,10 +74,10 @@ final class Catalogue
+             'clients' => ['libelle' => 'Clients', 'un' => 'client', 'module' => null, 'champs' => self::TIERS + [
+                 'email' => ['libelle' => 'E-mail', 'mots' => ['mail', 'e mail', 'courriel', 'adresse mail', 'adresse email', 'adresse e mail']],
+                 'categories_id' => $ref('categories', 'Catégorie', ['categorie', 'type', 'type client', 'type de client', 'categorie client', 'famille'], ['requis' => true, 'defaut' => 'CC']),
+-            ]],
++            ] + self::CREATION],
+             'fournisseurs' => ['libelle' => 'Fournisseurs', 'un' => 'fournisseur', 'module' => 'achats', 'champs' => self::TIERS + [
+                 'categories_id' => $ref('categories', 'Catégorie', ['categorie', 'type', 'type fournisseur', 'famille'], ['requis' => true, 'defaut' => 'PM']),
+-            ]],
++            ] + self::CREATION],
+             'produits' => ['libelle' => 'Produits et services', 'un' => 'article', 'module' => null, 'champs' => [
+                 'code' => ['libelle' => 'Code article', 'mots' => ['code article', 'code produit', 'ref', 'reference', 'reference article', 'ref article', 'sku', 'code barre', 'code barres', 'n article', 'article', 'item code', 'id produit']],
+                 'designation' => ['libelle' => 'Désignation', 'requis' => true, 'mots' => ['libelle', 'nom', 'nom du produit', 'nom produit', 'produit', 'intitule', 'libelle article', 'designation article', 'name', 'product', 'product name', 'item', 'description article']],
+@@ -83,9 +88,9 @@ final class Catalogue
+                 'description' => ['libelle' => 'Description', 'mots' => ['details', 'detail', 'observation', 'observations', 'commentaire', 'remarque']],
+                 'famille_produit' => ['libelle' => 'Nature fiscale (bien, service…)', 'type' => 'famille', 'mots' => ['famille', 'famille produit', 'type', 'type article', 'nature', 'type dgi', 'type de produit', 'categorie'], 'defaut' => 'LOCBIE'],
+                 'tva_id' => $ref('tvas', 'TVA (groupe ou taux)', ['tva', 'taux tva', 'taux de tva', 'groupe tva', 'code tva', 'tva pourcent', 'vat', 'groupe de taxation', 'groupe taxation']),
+-            ]],
++            ] + self::CREATION],
+             'categories' => ['libelle' => 'Catégories de clients', 'un' => 'catégorie', 'module' => null, 'champs' => ['code' => $code('categorie'), 'libelle' => $libelle]],
+-            'services' => ['libelle' => 'Dépôts', 'un' => 'dépôt', 'module' => null, 'champs' => ['code' => $code('depot'), 'libelle' => $libelle, 'description' => ['libelle' => 'Description', 'mots' => ['adresse', 'localisation', 'observation']]]],
++            'services' => ['libelle' => 'Dépôts', 'un' => 'dépôt', 'module' => null, 'champs' => ['code' => $code('depot'), 'libelle' => $libelle, 'description' => ['libelle' => 'Description', 'mots' => ['adresse', 'localisation', 'observation']]] + self::CREATION],
+             'tva' => ['libelle' => 'Taux de TVA', 'un' => 'taux', 'module' => null, 'champs' => ['code' => $code('tva'), 'intitule' => ['libelle' => 'Intitulé', 'mots' => ['libelle', 'nom', 'designation', 'description']], 'compte_tva' => ['libelle' => 'Compte comptable', 'type' => 'nombre', 'mots' => ['compte', 'compte comptable', 'compte tva', 'n compte']], 'taux' => $taux]],
+             'bic' => ['libelle' => 'PSVB', 'un' => 'taux', 'module' => null, 'champs' => ['code' => $code('bic'), 'intitule' => ['libelle' => 'Intitulé', 'mots' => ['libelle', 'nom', 'designation', 'description']], 'taux' => $taux]],
+             'factures_fournisseurs' => ['libelle' => 'Factures fournisseurs (achats)', 'un' => 'facture fournisseur', 'module' => 'achats', 'document' => true, 'tiers' => 'fournisseurs_id', 'numero' => 'code', 'champs' => [
+diff --git a/app/Import/Importeur.php b/app/Import/Importeur.php
+index bb71135..a7a69d4 100644
+--- a/app/Import/Importeur.php
++++ b/app/Import/Importeur.php
+@@ -334,6 +334,13 @@ class Importeur
+                 $existant = $this->ficheExistante($table, $code, null);
+         }
+ 
++        if (isset($this->definition['champs']['created_at']) && ($creation = $this->date($i, 'created_at')) !== null) {
++            if ($creation > date('Y-m-d')) {
++                $this->alertes[] = 'Date de création dans le futur : ignorée.';
++            } else {
++                $valeurs['created_at'] = $creation . ' 00:00:00';
++            }
++        }
+         $valeurs = array_filter($valeurs, fn ($v) => $v !== null); // an empty cell never erases what SIG knows
+         $doublons = $this->recette['options']['doublons'];
+         if ($existant !== null && $doublons === 'ignorer') {
+@@ -437,6 +444,10 @@ class Importeur
+     /** Fields that an update from a file must not change silently. */
+     private function proteger(object $fiche, array &$valeurs): void
+     {
++        // The oldest date is the right one: importing again only repairs a record dated from its import.
++        if (isset($valeurs['created_at']) && $fiche->created_at !== null && $fiche->created_at->format('Y-m-d') <= substr($valeurs['created_at'], 0, 10)) {
++            unset($valeurs['created_at']);
++        }
+         if ($fiche instanceof Produit && array_key_exists('qte', $valeurs)) {
+             if (abs((float) $fiche->qte - (float) $valeurs['qte']) > 0.0005) {
+                 $this->alertes[] = 'Stock inchangé : un article existant se corrige par Stock → Ajustement.';
